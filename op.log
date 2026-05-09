@@ -1,0 +1,23 @@
+# 操作日志
+
+2026-05-09: 开始项目设置和下载相关组件。
+
+- 下载Go语言安装包：使用国内镜像源golang.google.cn，下载go1.21.0.windows-amd64.msi。
+
+- 下载Node.js安装包：从nodejs.org下载node-v18.17.0-x64.msi。
+
+- 创建readme_code.md，详细描述项目各部分。
+
+- 拆分backend为admin, scheduler, worker微服务。
+
+- 添加新模型：Log, Node, User。
+
+- 更新API添加日志、节点、用户管理，权限控制。
+
+- 实现Scheduler Etcd选主，任务分发。
+
+- 更新Worker支持HTTP/命令执行，失败重试，Redis锁。
+
+- 更新docker-compose.yml拆分服务。
+
+- 检查Docker Compose配置。

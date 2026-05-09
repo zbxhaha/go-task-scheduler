@@ -1,0 +1,89 @@
+version: '3.8'
+
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: taskscheduler
+      MYSQL_USER: user
+      MYSQL_PASSWORD: password
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+
+  redis:
+    image: redis:7.0
+    ports:
+      - "6379:6379"
+
+  etcd:
+    image: quay.io/coreos/etcd:v3.5.9
+    command: etcd --advertise-client-urls http://0.0.0.0:2379 --listen-client-urls http://0.0.0.0:2379
+    ports:
+      - "2379:2379"
+
+  rabbitmq:
+    image: rabbitmq:3-management
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+
+  admin:
+    build: ./backend/admin
+    ports:
+      - "8080:8080"
+    depends_on:
+      - mysql
+      - redis
+      - etcd
+      - rabbitmq
+    environment:
+      MYSQL_DSN: user:password@tcp(mysql:3306)/taskscheduler?charset=utf8mb4&parseTime=True&loc=Local
+      REDIS_ADDR: redis:6379
+      ETCD_ENDPOINT: etcd:2379
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      JWT_SECRET: secret
+
+  scheduler:
+    build: ./backend/scheduler
+    depends_on:
+      - mysql
+      - redis
+      - etcd
+      - rabbitmq
+    environment:
+      MYSQL_DSN: user:password@tcp(mysql:3306)/taskscheduler?charset=utf8mb4&parseTime=True&loc=Local
+      REDIS_ADDR: redis:6379
+      ETCD_ENDPOINT: etcd:2379
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+
+  worker:
+    build: ./backend/worker
+    depends_on:
+      - mysql
+      - redis
+      - etcd
+      - rabbitmq
+    environment:
+      MYSQL_DSN: user:password@tcp(mysql:3306)/taskscheduler?charset=utf8mb4&parseTime=True&loc=Local
+      REDIS_ADDR: redis:6379
+      ETCD_ENDPOINT: etcd:2379
+      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672/
+      NODE_NAME: worker1
+      NODE_ADDR: worker:8080
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - admin
+
+volumes:
+  mysql_data:

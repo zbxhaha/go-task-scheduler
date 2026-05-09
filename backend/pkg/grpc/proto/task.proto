@@ -1,0 +1,15 @@
+syntax = "proto3";
+
+package task;
+
+service TaskService {
+  rpc ExecuteTask (TaskRequest) returns (TaskResponse) {}
+}
+
+message TaskRequest {
+  string command = 1;
+}
+
+message TaskResponse {
+  string result = 1;
+}
