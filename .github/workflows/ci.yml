@@ -1,0 +1,39 @@
+name: CI/CD for Task Scheduler
+
+on:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - name: 拉取代码
+      uses: actions/checkout@v4
+
+    - name: 安装 Go 环境
+      uses: actions/setup-go@v5
+      with:
+        go-version: '1.22'
+
+    - name: 编译后端服务
+      run: |
+        cd backend/admin && go build -o admin cmd/main.go
+        cd ../scheduler && go build -o scheduler cmd/main.go
+        cd ../worker && go build -o worker cmd/main.go
+
+    - name: 安装 Node.js 并构建前端
+      uses: actions/setup-node@v4
+      with:
+        node-version: '20'
+    - run: |
+        cd frontend
+        npm install
+        npm run build
+
+    - name: 构建并推送 Docker 镜像（示例）
+      uses: docker/build-push-action@v5
+      with:
+        context: .
+        push: false # 先不推，本地测试用
+        tags: go-task-scheduler:latest
